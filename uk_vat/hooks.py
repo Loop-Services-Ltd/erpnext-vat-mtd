@@ -11,6 +11,18 @@ app_color = "blue"
 app_email = "info@softwaretohardware.com"
 app_license = "GPL3"
 
+# Apps / desktop screen (Frappe v16+)
+# ----------------------------------
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": "/assets/uk_vat/images/uk_vat_logo.svg",
+		"title": app_title,
+		"route": "/desk/uk-vat-return",
+		"has_permission": "uk_vat.uk_vat_return.utils.check_app_permission",
+	}
+]
+
 # Includes in <head>
 # ------------------
 
@@ -43,7 +55,7 @@ app_license = "GPL3"
 
 # website user home page (by Role)
 # role_home_page = {
-#	"Role": "home_page"
+# 	"Role": "home_page"
 # }
 
 # Website user home page (by function)
@@ -88,7 +100,7 @@ app_license = "GPL3"
 # 		"on_update": "method",
 # 		"on_cancel": "method",
 # 		"on_trash": "method"
-#	}
+# 	}
 # }
 
 # Scheduled Tasks
