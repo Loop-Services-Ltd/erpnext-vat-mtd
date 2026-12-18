@@ -8,15 +8,16 @@ from frappe.model.document import Document
 import uuid
 
 import requests_oauthlib as ro
-from oauthlib.oauth2 import BackendApplicationClient 
+from oauthlib.oauth2 import BackendApplicationClient
+
 
 class HMRCAPISettings(Document):
-
 	def before_save(self):
 
 		# Generate installation guid for HMRC API
 		if self.installation_guid is None or len(self.installation_guid) < 5:
 			self.installation_guid = str(uuid.uuid4())
+
 
 @frappe.whitelist()
 def test_api(name):
@@ -30,9 +31,10 @@ def test_api(name):
 	client = BackendApplicationClient(client_id=client_id)
 	oauth = ro.OAuth2Session(client=client)
 	token = oauth.fetch_token(
-		token_url=api_base+'/oauth/token',
+		token_url=api_base + "/oauth/token",
 		client_id=client_id,
 		client_secret=client_secret,
-		include_client_id=True)
+		include_client_id=True,
+	)
 
 	return "Success"

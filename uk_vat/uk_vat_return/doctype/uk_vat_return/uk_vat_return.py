@@ -11,25 +11,23 @@ import uk_vat.uk_vat_return.hmrc_api.vat as vat_api
 import datetime
 
 vat_return_schema = {
-									# Box Number, Source of value, Description, Precision
-	"vatDueSales":					[1, "vat", "VAT due on sales", 2],
-	"vatDueAcquisitions":			[2, "vat", "VAT due on EU acquisitions", 2],
-	"totalVatDue":					[3, None, "Total VAT due", 2],
-	"vatReclaimedCurrPeriod":		[4, "vat", "VAT reclaimed on purchase", 2],
-	"netVatDue": 					[5, None, "Net VAT", 2],
-	"totalValueSalesExVAT": 		[6, "base_amount", "Total sales, ex. VAT", 0],
-	"totalValuePurchasesExVAT": 	[7, "base_amount", "Total purchases, ex. VAT", 0],
+	# Box Number, Source of value, Description, Precision
+	"vatDueSales": [1, "vat", "VAT due on sales", 2],
+	"vatDueAcquisitions": [2, "vat", "VAT due on EU acquisitions", 2],
+	"totalVatDue": [3, None, "Total VAT due", 2],
+	"vatReclaimedCurrPeriod": [4, "vat", "VAT reclaimed on purchase", 2],
+	"netVatDue": [5, None, "Net VAT", 2],
+	"totalValueSalesExVAT": [6, "base_amount", "Total sales, ex. VAT", 0],
+	"totalValuePurchasesExVAT": [7, "base_amount", "Total purchases, ex. VAT", 0],
 	"totalValueGoodsSuppliedExVAT": [8, "base_amount", "Total EC supply of goods, ex VAT", 0],
-	"totalAcquisitionsExVAT": 		[9, "base_amount", "Total EC acquisitions of goods, ex. VAT", 0]
+	"totalAcquisitionsExVAT": [9, "base_amount", "Total EC acquisitions of goods, ex. VAT", 0],
 }
 
-class UKVATReturn(Document):
 
+class UKVATReturn(Document):
 	def before_save(self):
 
-		vat_return = get_vat_return(self.company,
-									self.period_start_date,
-									self.period_end_date)
+		vat_return = get_vat_return(self.company, self.period_start_date, self.period_end_date)
 
 		# Box 1
 		self.vat_output = vat_return["vatDueSales"]
@@ -61,7 +59,8 @@ class UKVATReturn(Document):
 
 def get_transactions(company, invoice_type, period_start_date, period_end_date):
 
-	transactions = frappe.db.sql("""
+	transactions = frappe.db.sql(
+		"""
 		select invoice.name as name, ii.item_name, ii.item_code, ii.idx,
 			ii.base_amount, ii.item_tax_template,
 		tt.vat_rate, tt.vat_is_reverse_charge, tt.vat_transaction_type,
@@ -76,18 +75,17 @@ def get_transactions(company, invoice_type, period_start_date, period_end_date):
 			invoice.posting_date >= %s and
 			invoice.posting_date <= %s and
 			tt.vat_is_in_vat_return = 1
-		""".format(invoice_type=invoice_type), 
-			(period_start_date, period_end_date), as_dict=True)
+		""".format(invoice_type=invoice_type),
+		(period_start_date, period_end_date),
+		as_dict=True,
+	)
 
 	# Calculate the VAT for each line
 	for t in transactions:
 		if t["item_tax_template"] is None:
-			frappe.throw(
-				"Item Tax Template not set on one of the lines in invoice %s" %
-				t["name"])
+			frappe.throw("Item Tax Template not set on one of the lines in invoice %s" % t["name"])
 		if t["vat_rate"] is None:
-			frappe.throw("VAT rate not set on Item Tax Template %s" %
-				t["item_tax_template"])
+			frappe.throw("VAT rate not set on Item Tax Template %s" % t["item_tax_template"])
 
 		t["vat"] = t["base_amount"] * (t["vat_rate"] / 100.0)
 
@@ -120,41 +118,34 @@ def get_vat_return(company, period_start_date, period_end_date, drilldown=None):
 	#
 	# SALES (Output VAT)
 	#
-	for sale in get_transactions(company, "Sales", 
-								 period_start_date, period_end_date):
-		
+	for sale in get_transactions(company, "Sales", period_start_date, period_end_date):
 		# EU rules
-		if sale["vat_rules"]=="EU":
-
-			if sale["vat_transaction_type"]=="Goods":
+		if sale["vat_rules"] == "EU":
+			if sale["vat_transaction_type"] == "Goods":
 				# Boxes 6 and 8
-				increment(sale, 
-					("totalValueSalesExVAT", "totalValueGoodsSuppliedExVAT"))
-			elif sale["vat_transaction_type"]=="Services":
+				increment(sale, ("totalValueSalesExVAT", "totalValueGoodsSuppliedExVAT"))
+			elif sale["vat_transaction_type"] == "Services":
 				# Box 6
 				increment(sale, ("totalValueSalesExVAT",))
 			else:
 				frappe.throw(
-					"Unsupported vat_transaction_type '%s' for EU rules" % 
-					repr(sale["vat_transaction_type"]))
+					"Unsupported vat_transaction_type '%s' for EU rules" % repr(sale["vat_transaction_type"])
+				)
 
 		# UK trade
-		elif sale["vat_rules"]=="UK":
-
+		elif sale["vat_rules"] == "UK":
 			# Boxes 1 and 6
-			increment(sale, ("vatDueSales","totalValueSalesExVAT"))
-		
-		# RoW
-		elif sale["vat_rules"]=="Rest of World":
+			increment(sale, ("vatDueSales", "totalValueSalesExVAT"))
 
-			if sale["vat_transaction_type"]=="Goods" or \
-			   sale["vat_transaction_type"]=="Services":
+		# RoW
+		elif sale["vat_rules"] == "Rest of World":
+			if sale["vat_transaction_type"] == "Goods" or sale["vat_transaction_type"] == "Services":
 				# Box 6
 				increment(sale, ("totalValueSalesExVAT",))
 			else:
 				frappe.throw(
-					"Unsupported vat_transaction_type '%s' for RoW rules" % 
-					repr(sale["vat_transaction_type"]))
+					"Unsupported vat_transaction_type '%s' for RoW rules" % repr(sale["vat_transaction_type"])
+				)
 
 		else:
 			frappe.throw("Unknown vat_rules: %s" % repr(sale["vat_rules"]))
@@ -162,74 +153,83 @@ def get_vat_return(company, period_start_date, period_end_date, drilldown=None):
 	#
 	# Purchases (Input VAT)
 	#
-	for purchase in get_transactions(company, "Purchase", 
-									 period_start_date, period_end_date):
-		
+	for purchase in get_transactions(company, "Purchase", period_start_date, period_end_date):
 		# EU rules
-		if purchase["vat_rules"]=="EU":
-
-			if purchase["vat_transaction_type"]=="Goods":
-
+		if purchase["vat_rules"] == "EU":
+			if purchase["vat_transaction_type"] == "Goods":
 				# Boxes 2, 4, 7 and 9
-				increment(purchase, 
-					("vatDueAcquisitions", "vatReclaimedCurrPeriod",
-					 "totalValuePurchasesExVAT","totalAcquisitionsExVAT"))
+				increment(
+					purchase,
+					(
+						"vatDueAcquisitions",
+						"vatReclaimedCurrPeriod",
+						"totalValuePurchasesExVAT",
+						"totalAcquisitionsExVAT",
+					),
+				)
 
-			elif purchase["vat_transaction_type"]=="Services":
-
+			elif purchase["vat_transaction_type"] == "Services":
 				# Boxes 1, 4, 6 and 7
-				increment(purchase,
-					("vatDueSales", "vatReclaimedCurrPeriod", 
-					 "totalValueSalesExVAT", "totalValuePurchasesExVAT"))
+				increment(
+					purchase,
+					(
+						"vatDueSales",
+						"vatReclaimedCurrPeriod",
+						"totalValueSalesExVAT",
+						"totalValuePurchasesExVAT",
+					),
+				)
 
 			else:
 				frappe.throw(
-					"Unsupported vat_transaction_type '%s' for EU rules" % 
-					repr(purchase["vat_transaction_type"]))
+					"Unsupported vat_transaction_type '%s' for EU rules"
+					% repr(purchase["vat_transaction_type"])
+				)
 
 		# UK trade
-		elif purchase["vat_rules"]=="UK":
-
+		elif purchase["vat_rules"] == "UK":
 			if purchase["vat_is_reverse_charge"]:
-
 				# Boxes 1, 4, 6 and 7
-				increment(purchase,
-					("vatDueSales", "vatReclaimedCurrPeriod", 
-					 "totalValueSalesExVAT", "totalValuePurchasesExVAT"))
+				increment(
+					purchase,
+					(
+						"vatDueSales",
+						"vatReclaimedCurrPeriod",
+						"totalValueSalesExVAT",
+						"totalValuePurchasesExVAT",
+					),
+				)
 
 			else:
-
 				# Boxes 4 and 7
-				increment(purchase,
-					("vatReclaimedCurrPeriod", "totalValuePurchasesExVAT"))
-	
+				increment(purchase, ("vatReclaimedCurrPeriod", "totalValuePurchasesExVAT"))
+
 		# RoW
-		elif purchase["vat_rules"]=="Rest of World":
-
-			if purchase["vat_transaction_type"]=="Goods":
-
+		elif purchase["vat_rules"] == "Rest of World":
+			if purchase["vat_transaction_type"] == "Goods":
 				# Boxes 4 and 7
-				increment(purchase,
-					("vatReclaimedCurrPeriod", "totalValuePurchasesExVAT"))
+				increment(purchase, ("vatReclaimedCurrPeriod", "totalValuePurchasesExVAT"))
 
-			elif purchase["vat_transaction_type"]=="Services":
-
+			elif purchase["vat_transaction_type"] == "Services":
 				# Boxes 1, 4, 6 and 7
-				increment(purchase,
-					("vatDueSales", "vatReclaimedCurrPeriod", 
-					 "totalValueSalesExVAT", "totalValuePurchasesExVAT"))
+				increment(
+					purchase,
+					(
+						"vatDueSales",
+						"vatReclaimedCurrPeriod",
+						"totalValueSalesExVAT",
+						"totalValuePurchasesExVAT",
+					),
+				)
 
-		
 		else:
 			frappe.throw("Unknown vat_rules: %s" % repr(purchase["vat_rules"]))
 
 	# Box 3 = Box 1 + Box 2
-	vat_return["totalVatDue"] += vat_return["vatDueSales"] + \
-		vat_return["vatDueAcquisitions"]
+	vat_return["totalVatDue"] += vat_return["vatDueSales"] + vat_return["vatDueAcquisitions"]
 
 	# Box 5 = Box 3 - Box 4
-	vat_return["netVatDue"] = vat_return["totalVatDue"] - \
-		vat_return["vatReclaimedCurrPeriod"]
+	vat_return["netVatDue"] = vat_return["totalVatDue"] - vat_return["vatReclaimedCurrPeriod"]
 
 	# All figures need to be of required precision
 	for f in vat_return_schema.keys():
@@ -237,9 +237,11 @@ def get_vat_return(company, period_start_date, period_end_date, drilldown=None):
 
 	return vat_return
 
+
 @frappe.whitelist()
-def get_open_obligations(company_name):	
+def get_open_obligations(company_name):
 	return vat_api.get_open_obligations(company_name)
+
 
 @frappe.whitelist()
 def submit_vat_return(name, is_finalised):
@@ -252,7 +254,7 @@ def submit_vat_return(name, is_finalised):
 	for o in obligations:
 		start = datetime.datetime.strptime(o["start"], "%Y-%m-%d").date()
 		end = datetime.datetime.strptime(o["end"], "%Y-%m-%d").date()
-		if doc.period_start_date==start and doc.period_end_date==end:
+		if doc.period_start_date == start and doc.period_end_date == end:
 			selected_obligation = o
 			break
 	else:
@@ -270,14 +272,13 @@ def submit_vat_return(name, is_finalised):
 		"totalValueGoodsSuppliedExVAT": int(doc.total_ec_goods_output),
 		"totalAcquisitionsExVAT": int(doc.total_ec_goods_input),
 		"finalised": True if is_finalised else False,
-		"periodKey": selected_obligation["periodKey"]
+		"periodKey": selected_obligation["periodKey"],
 	}
 
 	# Submit return to HMRC
 	response, headers = vat_api.submit_return(doc.company, vat_return)
 	if response.get("errors"):
-		frappe.throw("\n".join({e["message"] for e in response["errors"]}),
-		title=response["message"])
+		frappe.throw("\n".join({e["message"] for e in response["errors"]}), title=response["message"])
 
 	# Save response
 	doc.hmrc_correlation_id = headers["X-CorrelationId"]

@@ -2,6 +2,7 @@
 from __future__ import unicode_literals
 from frappe import _
 
+
 def get_data():
 	return [
 		{
@@ -9,6 +10,6 @@ def get_data():
 			"color": "blue",
 			"icon": "octicon octicon-file-directory",
 			"type": "module",
-			"label": _("UK VAT")
+			"label": _("UK VAT"),
 		}
 	]
