@@ -18,9 +18,29 @@ required.
 You can install this module into your existing installation with :
 
 ```sh
-	bench get-app uk_vat https://github.com/software-to-hardware/erpnext-vat-mtd
-	bench install-app uk_vat
+	bench get-app --branch version-16 uk_vat https://github.com/Loop-Services-Ltd/erpnext-vat-mtd
+	bench --site <your-site> install-app uk_vat
 ```
+
+### Version compatibility
+
+| App branch   | Frappe / ERPNext | Python |
+|--------------|------------------|--------|
+| `version-16` | v16              | 3.14   |
+| `version-15` | v15              | 3.10+  |
+
+### Upgrading from version-15 to version-16
+
+The HMRC OAuth callback now uses Frappe's REST endpoint, because Frappe v16
+deprecates `?cmd=` calls. Before you authorise again, add this redirect URI to
+your application in the HMRC Developer Hub:
+
+```
+https://<your-site>/api/method/uk_vat.uk_vat_return.doctype.hmrc_authorisations.hmrc_authorisations.hmrc_callback
+```
+
+Existing authorisations and stored tokens keep working; the new URI is only
+needed when you request a new authorisation.
 
 ## Configuration of the VAT return
 

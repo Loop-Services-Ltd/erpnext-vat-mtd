@@ -249,7 +249,6 @@ def submit_vat_return(name, is_finalised):
 	# Match dates on the form to an open obgligation
 	obligations = vat_api.get_open_obligations(doc.company)
 	selected_obligation = None
-	print(type(doc.period_end_date))
 	for o in obligations:
 		start = datetime.datetime.strptime(o["start"], "%Y-%m-%d").date()
 		end = datetime.datetime.strptime(o["end"], "%Y-%m-%d").date()

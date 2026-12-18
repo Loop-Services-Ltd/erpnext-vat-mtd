@@ -13,10 +13,10 @@ accept_header = { "Accept": "application/vnd.hmrc.1.0+json" }
 def is_company_vat_enabled(company):
 
     if not frappe.db.get_single_value("HMRC API Settings", "enable"):
-        return false
+        return False
 
     enabled_count = frappe.db.sql("""
-                select count(name) `tabHMRC Authorisations` a
+                select count(name) from `tabHMRC Authorisations` a
                 where
                     a.company = %s and
                     a.authorisation_status = "Authorised"

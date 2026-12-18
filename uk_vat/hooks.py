@@ -11,6 +11,18 @@ app_color = "blue"
 app_email = "info@softwaretohardware.com"
 app_license = "GPL3"
 
+# Apps / desktop screen (Frappe v16+)
+# ----------------------------------
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": "/assets/uk_vat/images/uk_vat_logo.svg",
+		"title": app_title,
+		"route": "/desk/uk-vat-return",
+		"has_permission": "uk_vat.uk_vat_return.utils.check_app_permission",
+	}
+]
+
 # Includes in <head>
 # ------------------
 

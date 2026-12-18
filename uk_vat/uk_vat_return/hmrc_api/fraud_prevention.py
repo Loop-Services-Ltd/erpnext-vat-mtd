@@ -54,7 +54,9 @@ def get_fraud_prevention_headers():
         urllib.parse.quote(frappe.session.user))
 
     # Headers from client javascript
-    chdr = json.loads(frappe.request.form["fraud_prevention"])
+    chdr = frappe.form_dict.get("fraud_prevention") or "{}"
+    if isinstance(chdr, str):
+        chdr = json.loads(chdr)
     h["Gov-Client-Browser-JS-User-Agent"] = chdr.get("UA")
     tzoffset_minutes = chdr.get("TimezoneOffsetMinutes")
     if tzoffset_minutes is not None:

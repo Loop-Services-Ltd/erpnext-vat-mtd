@@ -9,12 +9,23 @@ from frappe.utils import get_request_site_address
 import requests_oauthlib as ro
 import datetime
 import json
+from urllib.parse import quote
 
 class HMRCAuthorisations(Document):
 	pass
 
 def get_redirect_uri():
-	return get_request_site_address(True) + "?cmd=uk_vat.uk_vat_return.doctype.hmrc_authorisations.hmrc_authorisations.hmrc_callback"
+	# Frappe v16 deprecates `?cmd=` RPC calls (removal planned for v17), so the
+	# callback goes through the REST endpoint. Register this exact URI with HMRC.
+	return (
+		get_request_site_address(True)
+		+ "/api/method/uk_vat.uk_vat_return.doctype.hmrc_authorisations.hmrc_authorisations.hmrc_callback"
+	)
+
+
+def get_form_route(name):
+	# Frappe v16 serves the desk from /desk; the old /desk#Form/... hash route no longer resolves.
+	return "/desk/hmrc-authorisations/{0}".format(quote(name))
 
 @frappe.whitelist()
 def authorize_access(name):
@@ -56,7 +67,7 @@ def hmrc_callback(code=None, state=None,
 							None)
 		frappe.db.commit()
 		frappe.local.response["type"] = "redirect"
-		frappe.local.response["location"] = "/desk#Form/HMRC Authorisations/{0}".format(name)
+		frappe.local.response["location"] = get_form_route(name)
 		frappe.msgprint("HMRC authorisation was NOT successful. %s" % error_description)
 		return
 
@@ -84,7 +95,7 @@ def hmrc_callback(code=None, state=None,
 	frappe.db.commit()
 
 	frappe.local.response["type"] = "redirect"
-	frappe.local.response["location"] = "/desk#Form/HMRC Authorisations/{0}".format(name)
+	frappe.local.response["location"] = get_form_route(name)
 	frappe.msgprint("HMRC authorisation successful!")
 
 def get_session(company):

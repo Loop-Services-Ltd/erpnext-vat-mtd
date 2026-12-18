@@ -77,11 +77,10 @@ frappe.ui.form.on('UK VAT Return', {
 					primary_action_label: 'Select',
 					primary_action(values) {
 						let o = option_map[values.obligation];
-						console.log(o);
-						cur_frm.set_value("period_start_date", o["start"]);
-						cur_frm.set_value("period_end_date", o["end"]);
-						cur_frm.dirty();
-						cur_frm.save();
+						frm.set_value("period_start_date", o["start"]);
+						frm.set_value("period_end_date", o["end"]);
+						frm.dirty();
+						frm.save();
 						d.hide();
 					}
 				});
@@ -115,7 +114,7 @@ frappe.ui.form.on('UK VAT Return', {
 
 			},
 			function(){
-				show_alert('VAT return was NOT submitted.')
+				frappe.show_alert(__('VAT return was NOT submitted.'))
 			}
 		);
 
